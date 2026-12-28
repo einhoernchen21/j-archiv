@@ -747,20 +747,19 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt ohne Markdown-Codeblöcke
   "tags": ["tag1", "tag2", "tag3"]
 }`;
 
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const url = 'https://generativelanguage.googleapis.com/v1beta/interactions';
                 const response = await fetch(url, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey.trim()
+                    },
                     body: JSON.stringify({
-                        contents: [{
-                            parts: [
-                                { text: prompt },
-                                { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
-                            ]
-                        }],
-                        generationConfig: {
-                            responseMimeType: 'application/json'
-                        }
+                        model: 'gemini-4-hydrogen',
+                        input: [
+                            { type: 'text', text: prompt },
+                            { type: 'image', mime_type: 'image/jpeg', data: base64Data }
+                        ]
                     })
                 });
 
@@ -770,8 +769,8 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt ohne Markdown-Codeblöcke
                 }
 
                 const data = await response.json();
-                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                if (!rawText) throw new Error('Keine Antwort von Gemini erhalten.');
+                const rawText = data?.outputs?.[0]?.text || data?.output?.[0]?.text || data?.text || data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('Keine Antwort von Gemini erhalten: ' + JSON.stringify(data));
 
                 const cleanJson = rawText.replace(/```json|```/g, '').trim();
                 const parsed = JSON.parse(cleanJson);
@@ -792,7 +791,7 @@ Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt ohne Markdown-Codeblöcke
                 showToast('Erfolgreich von Gemini ausgefüllt!');
             } catch (err) {
                 console.error(err);
-                status.textContent = 'Fehler bei der Analyse. Bitte API-Key prüfen oder manuell ausfüllen.';
+                status.textContent = 'Fehler: ' + err.message;
                 showToast('KI-Analyse fehlgeschlagen.');
             } finally {
                 btn.disabled = false;
