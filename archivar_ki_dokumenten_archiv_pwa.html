@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Archivar KI</title>
+
+    <!-- PWA & iOS Web-App Meta-Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Archivar KI">
+    <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    
+    <!-- SVG App-Icon als Data-URI für iOS Home-Bildschirm -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23007AFF'/%3E%3Cpath d='M140 160c0-16.6 13.4-30 30-30h172c16.6 0 30 13.4 30 30v40H140v-40zm0 70h232v152c0 16.6-13.4 30-30 30H170c-16.6 0-30-13.4-30-30V230zm86 50c-8.3 0-15 6.7-15 15s6.7 15 15 15h60c8.3 0 15-6.7 15-15s-6.7-15-15-15h-60z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23007AFF'/%3E%3Cpath d='M140 160c0-16.6 13.4-30 30-30h172c16.6 0 30 13.4 30 30v40H140v-40zm0 70h232v152c0 16.6-13.4 30-30 30H170c-16.6 0-30-13.4-30-30V230zm86 50c-8.3 0-15 6.7-15 15s6.7 15 15 15h60c8.3 0 15-6.7 15-15s-6.7-15-15-15h-60z' fill='%23FFFFFF'/%3E%3C/svg%3E">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'media',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        iosBg: 'var(--ios-bg)',
+                        iosCard: 'var(--ios-card)',
+                        iosBorder: 'var(--ios-border)',
+                        iosBlue: '#007AFF',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Phosphor Icons für scharfe iOS-ähnliche Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        :root {
+            --ios-bg: #f2f2f7;
+            --ios-card: #ffffff;
+            --ios-border: #e5e5ea;
+            --ios-text: #000000;
+            --ios-subtext: #8e8e93;
+            --ios-blur: rgba(242, 242, 247, 0.85);
+            --ios-tab-blur: rgba(255, 255, 255, 0.88);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ios-bg: #000000;
+                --ios-card: #1c1c1e;
+                --ios-border: #2c2c2e;
+                --ios-text: #ffffff;
+                --ios-subtext: #98989d;
+                --ios-blur: rgba(0, 0, 0, 0.82);
+                --ios-tab-blur: rgba(28, 28, 30, 0.88);
+            }
+        }
+
+        body {
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+        }
+
+        .ios-header {
+            background-color: var(--ios-blur);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding-top: env(safe-area-inset-top, 12px);
+        }
+
+        .ios-tabbar {
+            background-color: var(--ios-tab-blur);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding-bottom: env(safe-area-inset-bottom, 12px);
+            border-top: 0.5px solid var(--ios-border);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Sanfte Einblend-Animation für Modals */
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0.8; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        .loader-spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Benachrichtigung (ersetzt alert()) -->
+    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-[100] hidden px-4 py-2.5 rounded-full bg-neutral-900/95 dark:bg-white/95 text-white dark:text-black text-sm font-medium shadow-lg backdrop-blur-md transition-all duration-200 max-w-[90vw] text-center"></div>
+
+    <!-- Header -->
+    <header class="ios-header sticky top-0 z-30 border-b border-iosBorder/50 px-4 pb-3">
+        <div class="max-w-xl mx-auto flex items-center justify-between pt-2">
+            <div>
+                <h1 id="headerTitle" class="text-2xl font-bold tracking-tight">Archiv</h1>
+                <p id="headerSubtitle" class="text-xs text-neutral-500 dark:text-neutral-400">Lokal & KI-gestützt</p>
+            </div>
+            <div id="headerAction" class="flex items-center gap-2">
+                <span id="docCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-iosBlue/10 text-iosBlue">0 Dok.</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptinhalt -->
+    <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-3 pb-28">
+
+        <!-- ================================= -->
+        <!-- TAB 1: ARCHIV                     -->
+        <!-- ================================= -->
+        <section id="tab-archive" class="space-y-4">
+            <!-- Suchleiste -->
+            <div class="relative">
+                <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-lg"></i>
+                <input id="searchInput" type="search" placeholder="Suchen (Titel, Absender, Tags...)" 
+                    class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-iosCard border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40 transition">
+            </div>
+
+            <!-- Kategorie Filter-Chips -->
+            <div id="categoryFilters" class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">
+                <!-- Dynamisch befüllt -->
+            </div>
+
+            <!-- Dokumentenliste -->
+            <div id="documentList" class="space-y-3">
+                <!-- Dynamisch befüllt -->
+            </div>
+
+            <!-- Leerer Zustand -->
+            <div id="emptyState" class="hidden py-16 text-center space-y-3">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-iosBlue/10 text-iosBlue flex items-center justify-center">
+                    <i class="ph ph-archive-box text-3xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold">Noch keine Dokumente</h3>
+                <p class="text-sm text-neutral-500 max-w-xs mx-auto">Scanne eine Rechnung, einen Vertrag oder ein Arzt-Dokument und lass es automatisch von Gemini archivieren.</p>
+                <button onclick="switchTab('scan')" class="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-iosBlue text-white font-semibold text-sm shadow-sm active:scale-95 transition">
+                    <i class="ph ph-camera text-lg"></i>
+                    Erstes Dokument scannen
+                </button>
+            </div>
+        </section>
+
+        <!-- ================================= -->
+        <!-- TAB 2: SCANNEN                    -->
+        <!-- ================================= -->
+        <section id="tab-scan" class="hidden space-y-4">
+            <!-- Hinweis falls kein API-Key -->
+            <div id="noApiKeyWarning" class="hidden p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start gap-3">
+                <i class="ph ph-warning-circle text-amber-500 text-xl shrink-0 mt-0.5"></i>
+                <div class="text-xs leading-relaxed">
+                    <strong class="block text-amber-600 dark:text-amber-400">Gemini API-Key fehlt</strong>
+                    Hinterlege deinen Google Gemini API-Key im Tab <b>Einstellungen</b>, um die automatische Dokumenten-Erkennung zu nutzen.
+                </div>
+            </div>
+
+            <!-- Upload / Kamera Karte -->
+            <div id="scanDropzone" class="bg-iosCard rounded-2xl border border-iosBorder/70 p-6 text-center space-y-4 shadow-sm">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-iosBlue/10 text-iosBlue flex items-center justify-center">
+                    <i class="ph ph-scan text-3xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-lg font-bold">Dokument erfassen</h2>
+                    <p class="text-xs text-neutral-500 mt-1">Fotografiere ein Dokument oder wähle ein Bild aus deiner Mediathek.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+                    <label class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-iosBlue text-white font-semibold text-sm cursor-pointer active:scale-95 transition shadow-sm">
+                        <i class="ph ph-camera text-lg"></i>
+                        <span>Kamera öffnen</span>
+                        <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden">
+                    </label>
+                    <label class="flex items-center justify-center gap-2 py-3.5 px-4 rounded-xl bg-neutral-200/80 dark:bg-neutral-800 text-current font-semibold text-sm cursor-pointer active:scale-95 transition">
+                        <i class="ph ph-image text-lg"></i>
+                        <span>Mediathek</span>
+                        <input id="galleryInput" type="file" accept="image/*" class="hidden">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Bild-Vorschau & KI-Analyse Button -->
+            <div id="previewCard" class="hidden bg-iosCard rounded-2xl border border-iosBorder/70 overflow-hidden shadow-sm">
+                <div class="relative bg-neutral-100 dark:bg-neutral-900">
+                    <img id="previewImage" src="" alt="Dokument Vorschau" class="w-full max-h-72 object-contain mx-auto">
+                    <button onclick="resetScan()" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center backdrop-blur-sm">
+                        <i class="ph ph-x text-base"></i>
+                    </button>
+                </div>
+                <div class="p-4 space-y-3">
+                    <button id="analyzeBtn" onclick="analyzeWithGemini()" class="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl bg-iosBlue text-white font-semibold text-sm shadow-sm active:scale-[0.98] transition disabled:opacity-60">
+                        <i class="ph ph-sparkle text-lg"></i>
+                        <span>Mit Gemini analysieren</span>
+                    </button>
+                    <p id="analyzeStatus" class="hidden text-center text-xs text-neutral-500"></p>
+                </div>
+            </div>
+
+            <!-- Formular für Metadaten (vorbefüllt durch Gemini) -->
+            <form id="documentForm" class="hidden bg-iosCard rounded-2xl border border-iosBorder/70 p-4 space-y-4 shadow-sm" onsubmit="saveDocument(event)">
+                <div class="flex items-center justify-between border-b border-iosBorder/50 pb-2">
+                    <h3 class="font-bold text-base">Dokument-Details</h3>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">Bearbeitbar</span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Titel *</label>
+                    <input id="fieldTitle" required type="text" placeholder="z.B. Stromrechnung Vattenfall" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Datum *</label>
+                        <input id="fieldDate" required type="date" class="w-full px-3 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Kategorie *</label>
+                        <select id="fieldCategory" required class="w-full px-3 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                            <option value="Rechnung">Rechnung</option>
+                            <option value="Vertrag">Vertrag</option>
+                            <option value="Versicherung">Versicherung</option>
+                            <option value="Arzt/Gesundheit">Arzt/Gesundheit</option>
+                            <option value="Schule/Kinder">Schule/Kinder</option>
+                            <option value="Arbeit">Arbeit</option>
+                            <option value="Sonstiges">Sonstiges</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Absender</label>
+                    <input id="fieldSender" type="text" placeholder="z.B. Telekom Deutschland GmbH" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Betrag (optional)</label>
+                        <input id="fieldAmount" type="text" placeholder="z.B. 89,90 €" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Fälligkeit (optional)</label>
+                        <input id="fieldDueDate" type="text" placeholder="YYYY-MM-DD" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Zusammenfassung</label>
+                    <textarea id="fieldSummary" rows="2" placeholder="Kurze Beschreibung des Inhalts..." class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Tags (kommagetrennt)</label>
+                    <input id="fieldTags" type="text" placeholder="z.B. steuer, 2026, wichtig" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                </div>
+
+                <div class="pt-2 flex gap-3">
+                    <button type="button" onclick="resetScan()" class="flex-1 py-3 rounded-xl bg-neutral-200 dark:bg-neutral-800 text-sm font-semibold active:scale-95 transition">Verwerfen</button>
+                    <button type="submit" class="flex-[2] py-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-sm active:scale-95 transition flex items-center justify-center gap-2">
+                        <i class="ph ph-check-circle text-lg"></i>
+                        Im Archiv speichern
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- ================================= -->
+        <!-- TAB 3: EINSTELLUNGEN              -->
+        <!-- ================================= -->
+        <section id="tab-settings" class="hidden space-y-5">
+            <!-- Gemini API Karte -->
+            <div class="bg-iosCard rounded-2xl border border-iosBorder/70 overflow-hidden shadow-sm">
+                <div class="px-4 py-3 border-b border-iosBorder/50 flex items-center gap-2">
+                    <i class="ph ph-sparkle text-iosBlue text-lg"></i>
+                    <h2 class="font-semibold text-sm">Google Gemini KI-Konfiguration</h2>
+                </div>
+                <div class="p-4 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1.5">API-Key (nur lokal gespeichert)</label>
+                        <div class="relative">
+                            <input id="apiKeyInput" type="password" placeholder="AIzaSy..." class="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                            <button type="button" onclick="toggleApiKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                                <i id="eyeIcon" class="ph ph-eye text-lg"></i>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-neutral-500 mt-1.5">Wird ausschließlich im <code>localStorage</code> deines Geräts gespeichert und direkt an die Google API gesendet.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1.5">Gemini Modell</label>
+                        <select id="modelSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-iosBg border border-iosBorder/60 text-sm focus:outline-none focus:ring-2 focus:ring-iosBlue/40">
+                            <option value="gemini-2.5-flash">gemini-2.5-flash (Empfohlen, schnell)</option>
+                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+                            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
+                            <option value="gemini-1.5-pro">gemini-1.5-pro (Genauer, langsamer)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="saveSettings()" class="w-full py-2.5 rounded-xl bg-iosBlue text-white font-semibold text-sm active:scale-95 transition">
+                        Einstellungen speichern
+                    </button>
+                </div>
+            </div>
+
+            <!-- Backup & Datenverwaltung -->
+            <div class="bg-iosCard rounded-2xl border border-iosBorder/70 overflow-hidden shadow-sm">
+                <div class="px-4 py-3 border-b border-iosBorder/50 flex items-center gap-2">
+                    <i class="ph ph-database text-iosBlue text-lg"></i>
+                    <h2 class="font-semibold text-sm">Backup & Speicher (IndexedDB)</h2>
+                </div>
+                <div class="p-4 space-y-3">
+                    <div class="flex items-center justify-between text-xs text-neutral-500 bg-iosBg px-3.5 py-2.5 rounded-xl">
+                        <span>Gespeicherte Dokumente:</span>
+                        <span id="settingsDocCount" class="font-semibold text-current">0</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="exportBackup()" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-neutral-200/80 dark:bg-neutral-800 text-xs font-semibold active:scale-95 transition">
+                            <i class="ph ph-download-simple text-base"></i>
+                            JSON Export
+                        </button>
+                        <label class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-neutral-200/80 dark:bg-neutral-800 text-xs font-semibold cursor-pointer active:scale-95 transition">
+                            <i class="ph ph-upload-simple text-base"></i>
+                            JSON Import
+                            <input id="importInput" type="file" accept="application/json" class="hidden" onchange="importBackup(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- iOS Tipp -->
+            <div class="bg-iosCard rounded-2xl border border-iosBorder/70 p-4 text-xs text-neutral-500 space-y-1.5 shadow-sm">
+                <div class="font-semibold text-current flex items-center gap-1.5">
+                    <i class="ph ph-device-mobile text-iosBlue text-base"></i>
+                    Als iPhone-App installieren
+                </div>
+                <p>Öffne diese Seite in <b>Safari</b>, tippe unten auf <b>Teilen</b> (<i class="ph ph-export inline"></i>) und wähle <b>„Zum Home-Bildschirm“</b>. Die App läuft danach im Vollbildmodus und funktioniert offline.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (iOS Tab Bar) -->
+    <nav class="ios-tabbar fixed bottom-0 left-0 right-0 z-40">
+        <div class="max-w-xl mx-auto grid grid-cols-3 pt-2 pb-1">
+            <button onclick="switchTab('archive')" id="nav-archive" class="flex flex-col items-center gap-1 text-iosBlue transition">
+                <i class="ph-fill ph-archive-box text-2xl"></i>
+                <span class="text-[10px] font-medium">Archiv</span>
+            </button>
+            <button onclick="switchTab('scan')" id="nav-scan" class="flex flex-col items-center gap-1 text-neutral-400 transition">
+                <i class="ph ph-scan text-2xl"></i>
+                <span class="text-[10px] font-medium">Scannen</span>
+            </button>
+            <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-1 text-neutral-400 transition">
+                <i class="ph ph-gear text-2xl"></i>
+                <span class="text-[10px] font-medium">Einstellungen</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ================================= -->
+    <!-- DETAIL MODAL                      -->
+    <!-- ================================= -->
+    <div id="detailModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center animate-fade-in" onclick="closeModalOnBackdrop(event)">
+        <div class="bg-iosCard w-full max-w-xl max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden animate-slide-up shadow-2xl">
+            <!-- Modal Header -->
+            <div class="px-4 py-3.5 border-b border-iosBorder/60 flex items-center justify-between shrink-0">
+                <h3 id="modalTitle" class="font-bold text-base truncate pr-4">Dokument</h3>
+                <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-neutral-200 dark:bg-neutral-800 flex items-center justify-center shrink-0">
+                    <i class="ph ph-x text-base"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="overflow-y-auto p-4 space-y-4 flex-1">
+                <div class="bg-neutral-100 dark:bg-neutral-900 rounded-2xl overflow-hidden border border-iosBorder/50">
+                    <img id="modalImage" src="" alt="Dokument" class="w-full max-h-[50vh] object-contain mx-auto">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span id="modalCategory" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-iosBlue/10 text-iosBlue"></span>
+                    <span id="modalDate" class="text-xs text-neutral-500 flex items-center gap-1"></span>
+                    <span id="modalAmount" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"></span>
+                </div>
+
+                <div class="bg-iosBg rounded-2xl p-3.5 space-y-2.5 text-sm">
+                    <div class="flex justify-between gap-4">
+                        <span class="text-neutral-500 text-xs">Absender</span>
+                        <span id="modalSender" class="font-medium text-right">-</span>
+                    </div>
+                    <div id="modalDueRow" class="hidden flex justify-between gap-4">
+                        <span class="text-neutral-500 text-xs">Fälligkeit</span>
+                        <span id="modalDueDate" class="font-medium text-amber-600 dark:text-amber-400 text-right">-</span>
+                    </div>
+                    <div class="pt-2 border-t border-iosBorder/50">
+                        <span class="text-neutral-500 text-xs block mb-1">Zusammenfassung</span>
+                        <p id="modalSummary" class="text-xs leading-relaxed">-</p>
+                    </div>
+                </div>
+
+                <div id="modalTags" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-iosBorder/60 flex gap-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button id="deleteConfirmBtn" onclick="requestDeleteDocument()" class="w-full py-3 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 font-semibold text-sm active:scale-95 transition flex items-center justify-center gap-2">
+                    <i class="ph ph-trash text-lg"></i>
+                    <span id="deleteBtnText">Dokument löschen</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           KONSTANTEN & STATE
+           ========================================================= */
+        const CATEGORIES = ['Alle', 'Rechnung', 'Vertrag', 'Versicherung', 'Arzt/Gesundheit', 'Schule/Kinder', 'Arbeit', 'Sonstiges'];
+        const DB_NAME = 'ArchivarKIDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'documents';
+
+        let db = null;
+        let allDocuments = [];
+        let activeCategory = 'Alle';
+        let currentImageDataUrl = null;
+        let activeDetailId = null;
+        let deletePending = false;
+
+        /* =========================================================
+           INDEXEDDB WRAPPER
+           ========================================================= */
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const database = e.target.result;
+                    if (!database.objectStoreNames.contains(STORE_NAME)) {
+                        database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        function dbGetAll() {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readonly');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function dbPut(doc) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.put(doc);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        function dbDelete(id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(STORE_NAME, 'readwrite');
+                const store = tx.objectStore(STORE_NAME);
+                const req = store.delete(id);
+                req.onsuccess = () => resolve();
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        /* =========================================================
+           UI HELPER (TOAST, TABS, KATEGORIEN)
+           ========================================================= */
+        let toastTimer = null;
+        function showToast(msg, duration = 2800) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), duration);
+        }
+
+        function switchTab(tab) {
+            const tabs = ['archive', 'scan', 'settings'];
+            const titles = {
+                archive: ['Archiv', 'Lokal & KI-gestützt'],
+                scan: ['Scannen', 'Neues Dokument erfassen'],
+                settings: ['Einstellungen', 'API & Datensicherung']
+            };
+
+            tabs.forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+                const btn = document.getElementById(`nav-${t}`);
+                const icon = btn.querySelector('i');
+                if (t === tab) {
+                    btn.classList.remove('text-neutral-400');
+                    btn.classList.add('text-iosBlue');
+                    icon.classList.add('ph-fill');
+                    icon.classList.remove('ph');
+                } else {
+                    btn.classList.add('text-neutral-400');
+                    btn.classList.remove('text-iosBlue');
+                    icon.classList.remove('ph-fill');
+                    icon.classList.add('ph');
+                }
+            });
+
+            document.getElementById('headerTitle').textContent = titles[tab][0];
+            document.getElementById('headerSubtitle').textContent = titles[tab][1];
+
+            if (tab === 'scan') {
+                const hasKey = Boolean(localStorage.getItem('gemini_api_key'));
+                document.getElementById('noApiKeyWarning').classList.toggle('hidden', hasKey);
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderCategoryFilters() {
+            const container = document.getElementById('categoryFilters');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const isActive = cat === activeCategory;
+                return `<button onclick="setCategory('${cat}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${isActive ? 'bg-iosBlue text-white shadow-sm' : 'bg-iosCard border border-iosBorder/70 text-neutral-600 dark:text-neutral-300'}">${cat}</button>`;
+            }).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategoryFilters();
+            renderDocuments();
+        }
+
+        function getCategoryColor(cat) {
+            const map = {
+                'Rechnung': 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+                'Vertrag': 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
+                'Versicherung': 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
+                'Arzt/Gesundheit': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+                'Schule/Kinder': 'bg-pink-500/10 text-pink-600 dark:text-pink-400',
+                'Arbeit': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
+            };
+            return map[cat] || 'bg-neutral-500/10 text-neutral-600 dark:text-neutral-400';
+        }
+
+        function formatDateDE(iso) {
+            if (!iso) return '';
+            const parts = iso.split('-');
+            if (parts.length !== 3) return iso;
+            return `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
+        /* =========================================================
+           ARCHIV RENDERN & SUCHE
+           ========================================================= */
+        async function loadDocuments() {
+            allDocuments = await dbGetAll();
+            allDocuments.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+            document.getElementById('docCountBadge').textContent = `${allDocuments.length} Dok.`;
+            document.getElementById('settingsDocCount').textContent = allDocuments.length;
+            renderDocuments();
+        }
+
+        function renderDocuments() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const list = document.getElementById('documentList');
+            const empty = document.getElementById('emptyState');
+
+            const filtered = allDocuments.filter(doc => {
+                if (activeCategory !== 'Alle' && doc.category !== activeCategory) return false;
+                if (!query) return true;
+                const haystack = [
+                    doc.title, doc.sender, doc.summary, doc.category,
+                    ...(Array.isArray(doc.tags) ? doc.tags : [])
+                ].join(' ').toLowerCase();
+                return haystack.includes(query);
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            list.innerHTML = filtered.map(doc => `
+                <article onclick="openDetailModal('${doc.id}')" class="bg-iosCard rounded-2xl border border-iosBorder/70 p-3 flex gap-3.5 items-center shadow-sm active:scale-[0.99] transition cursor-pointer">
+                    <img src="${doc.image}" alt="" class="w-16 h-20 object-cover rounded-xl bg-neutral-100 dark:bg-neutral-800 shrink-0 border border-iosBorder/50">
+                    <div class="flex-1 min-w-0 space-y-1">
+                        <div class="flex items-start justify-between gap-2">
+                            <h3 class="font-semibold text-sm truncate">${escapeHtml(doc.title)}</h3>
+                            ${doc.amount ? `<span class="text-xs font-bold shrink-0 text-emerald-600 dark:text-emerald-400">${escapeHtml(doc.amount)}</span>` : ''}
+                        </div>
+                        <p class="text-xs text-neutral-500 truncate">${escapeHtml(doc.sender || 'Kein Absender')}</p>
+                        <div class="flex items-center gap-2 pt-1">
+                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${getCategoryColor(doc.category)}">${escapeHtml(doc.category)}</span>
+                            <span class="text-[11px] text-neutral-400">${formatDateDE(doc.date)}</span>
+                        </div>
+                    </div>
+                    <i class="ph ph-caret-right text-neutral-300 dark:text-neutral-600 shrink-0"></i>
+                </article>
+            `).join('');
+        }
+
+        /* =========================================================
+           BILD-KOMPRIMIERUNG (MAX 1000PX, JPEG 0.7)
+           ========================================================= */
+        function compressImage(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxW = 1000;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxW) {
+                            h = Math.round((h * maxW) / w);
+                            w = maxW;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', 0.7));
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleImageSelected(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                showToast('Bild wird optimiert...');
+                currentImageDataUrl = await compressImage(file);
+                document.getElementById('previewImage').src = currentImageDataUrl;
+                document.getElementById('scanDropzone').classList.add('hidden');
+                document.getElementById('previewCard').classList.remove('hidden');
+                document.getElementById('documentForm').classList.remove('hidden');
+                
+                // Standarddatum auf heute setzen
+                if (!document.getElementById('fieldDate').value) {
+                    document.getElementById('fieldDate').value = new Date().toISOString().slice(0, 10);
+                }
+            } catch (err) {
+                showToast('Fehler beim Laden des Bildes.');
+            }
+            event.target.value = '';
+        }
+
+        function resetScan() {
+            currentImageDataUrl = null;
+            document.getElementById('documentForm').reset();
+            document.getElementById('previewCard').classList.add('hidden');
+            document.getElementById('documentForm').classList.add('hidden');
+            document.getElementById('scanDropzone').classList.remove('hidden');
+            document.getElementById('analyzeStatus').classList.add('hidden');
+        }
+
+        /* =========================================================
+           GEMINI API INTEGRATION
+           ========================================================= */
+        async function analyzeWithGemini() {
+            const apiKey = localStorage.getItem('gemini_api_key');
+            const model = localStorage.getItem('gemini_model') || 'gemini-2.5-flash';
+
+            if (!apiKey) {
+                showToast('Bitte zuerst API-Key in den Einstellungen hinterlegen.');
+                switchTab('settings');
+                return;
+            }
+            if (!currentImageDataUrl) return;
+
+            const btn = document.getElementById('analyzeBtn');
+            const status = document.getElementById('analyzeStatus');
+            btn.disabled = true;
+            btn.innerHTML = `<div class="loader-spinner"></div><span>Analysiere mit Gemini...</span>`;
+            status.textContent = `Modell: ${model} wertet das Dokument aus...`;
+            status.classList.remove('hidden');
+
+            try {
+                const base64Data = currentImageDataUrl.split(',')[1];
+                const prompt = `Analysiere dieses abfotografierte Dokument (deutschsprachig) und extrahiere die wichtigsten Metadaten.
+Antworte AUSSCHLIESSLICH mit einem validen JSON-Objekt ohne Markdown-Codeblöcke mit exakt diesen Feldern:
+{
+  "title": "Kurzer, prägnanter Titel des Dokuments",
+  "date": "YYYY-MM-DD (Datum auf dem Dokument, sonst heute)",
+  "category": "Exakt einer dieser Werte: Rechnung, Vertrag, Versicherung, Arzt/Gesundheit, Schule/Kinder, Arbeit, Sonstiges",
+  "sender": "Absender / Firma / Behörde",
+  "amount": "Gesamtbetrag mit Währung z.B. 49,90 € oder leerer String",
+  "dueDate": "Fälligkeitsdatum YYYY-MM-DD oder leerer String",
+  "summary": "Kurze Zusammenfassung in 1-2 Sätzen",
+  "tags": ["tag1", "tag2", "tag3"]
+}`;
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                { inlineData: { mimeType: 'image/jpeg', data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: {
+                            responseMimeType: 'application/json'
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`API Fehler (${response.status}): ${errText}`);
+                }
+
+                const data = await response.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) throw new Error('Keine Antwort von Gemini erhalten.');
+
+                const cleanJson = rawText.replace(/```json|```/g, '').trim();
+                const parsed = JSON.parse(cleanJson);
+
+                // Formular vorbefüllen
+                document.getElementById('fieldTitle').value = parsed.title || '';
+                document.getElementById('fieldDate').value = parsed.date || new Date().toISOString().slice(0, 10);
+                
+                const validCat = CATEGORIES.slice(1).includes(parsed.category) ? parsed.category : 'Sonstiges';
+                document.getElementById('fieldCategory').value = validCat;
+                document.getElementById('fieldSender').value = parsed.sender || '';
+                document.getElementById('fieldAmount').value = parsed.amount || '';
+                document.getElementById('fieldDueDate').value = parsed.dueDate || '';
+                document.getElementById('fieldSummary').value = parsed.summary || '';
+                document.getElementById('fieldTags').value = Array.isArray(parsed.tags) ? parsed.tags.join(', ') : '';
+
+                status.textContent = '✓ Analyse abgeschlossen. Bitte kurz prüfen & speichern.';
+                showToast('Erfolgreich von Gemini ausgefüllt!');
+            } catch (err) {
+                console.error(err);
+                status.textContent = 'Fehler bei der Analyse. Bitte API-Key prüfen oder manuell ausfüllen.';
+                showToast('KI-Analyse fehlgeschlagen.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="ph ph-sparkle text-lg"></i><span>Erneut analysieren</span>`;
+            }
+        }
+
+        async function saveDocument(event) {
+            event.preventDefault();
+            if (!currentImageDataUrl) return;
+
+            const tagsRaw = document.getElementById('fieldTags').value;
+            const doc = {
+                id: 'doc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                title: document.getElementById('fieldTitle').value.trim(),
+                date: document.getElementById('fieldDate').value,
+                category: document.getElementById('fieldCategory').value,
+                sender: document.getElementById('fieldSender').value.trim(),
+                amount: document.getElementById('fieldAmount').value.trim(),
+                dueDate: document.getElementById('fieldDueDate').value.trim(),
+                summary: document.getElementById('fieldSummary').value.trim(),
+                tags: tagsRaw ? tagsRaw.split(',').map(t => t.trim()).filter(Boolean) : [],
+                image: currentImageDataUrl,
+                createdAt: Date.now()
+            };
+
+            try {
+                await dbPut(doc);
+                resetScan();
+                await loadDocuments();
+                switchTab('archive');
+                showToast('Dokument im Archiv gespeichert!');
+            } catch (err) {
+                showToast('Speichern fehlgeschlagen.');
+            }
+        }
+
+        /* =========================================================
+           DETAIL MODAL & LÖSCHEN
+           ========================================================= */
+        function openDetailModal(id) {
+            const doc = allDocuments.find(d => d.id === id);
+            if (!doc) return;
+            activeDetailId = id;
+            deletePending = false;
+            document.getElementById('deleteBtnText').textContent = 'Dokument löschen';
+
+            document.getElementById('modalTitle').textContent = doc.title;
+            document.getElementById('modalImage').src = doc.image;
+            
+            const catEl = document.getElementById('modalCategory');
+            catEl.textContent = doc.category;
+            catEl.className = `text-xs font-semibold px-2.5 py-1 rounded-full ${getCategoryColor(doc.category)}`;
+            
+            document.getElementById('modalDate').innerHTML = `<i class="ph ph-calendar-blank"></i> ${formatDateDE(doc.date)}`;
+            
+            const amountEl = document.getElementById('modalAmount');
+            if (doc.amount) {
+                amountEl.textContent = doc.amount;
+                amountEl.classList.remove('hidden');
+            } else {
+                amountEl.classList.add('hidden');
+            }
+
+            document.getElementById('modalSender').textContent = doc.sender || '-';
+            const dueRow = document.getElementById('modalDueRow');
+            if (doc.dueDate) {
+                document.getElementById('modalDueDate').textContent = formatDateDE(doc.dueDate);
+                dueRow.classList.remove('hidden');
+            } else {
+                dueRow.classList.add('hidden');
+            }
+            document.getElementById('modalSummary').textContent = doc.summary || 'Keine Zusammenfassung vorhanden.';
+
+            document.getElementById('modalTags').innerHTML = (doc.tags || []).map(tag => 
+                `<span class="text-[11px] px-2.5 py-1 rounded-full bg-iosBg border border-iosBorder/60 text-neutral-600 dark:text-neutral-300">#${escapeHtml(tag)}</span>`
+            ).join('');
+
+            document.getElementById('detailModal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detailModal').classList.add('hidden');
+            activeDetailId = null;
+            deletePending = false;
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (e.target.id === 'detailModal') closeDetailModal();
+        }
+
+        async function requestDeleteDocument() {
+            if (!activeDetailId) return;
+            if (!deletePending) {
+                deletePending = true;
+                document.getElementById('deleteBtnText').textContent = 'Wirklich löschen? (Erneut tippen)';
+                return;
+            }
+            await dbDelete(activeDetailId);
+            closeDetailModal();
+            await loadDocuments();
+            showToast('Dokument gelöscht.');
+        }
+
+        /* =========================================================
+           EINSTELLUNGEN & BACKUP
+           ========================================================= */
+        function loadSettings() {
+            const key = localStorage.getItem('gemini_api_key') || '';
+            const model = localStorage.getItem('gemini_model') || 'gemini-2.5-flash';
+            document.getElementById('apiKeyInput').value = key;
+            document.getElementById('modelSelect').value = model;
+        }
+
+        function saveSettings() {
+            const key = document.getElementById('apiKeyInput').value.trim();
+            const model = document.getElementById('modelSelect').value;
+            localStorage.setItem('gemini_api_key', key);
+            localStorage.setItem('gemini_model', model);
+            showToast('Einstellungen gespeichert.');
+        }
+
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKeyInput');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'ph ph-eye-slash text-lg';
+            } else {
+                input.type = 'password';
+                icon.className = 'ph ph-eye text-lg';
+            }
+        }
+
+        function exportBackup() {
+            if (allDocuments.length === 0) {
+                showToast('Keine Dokumente zum Exportieren.');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(allDocuments, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `archivar-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup heruntergeladen.');
+        }
+
+        async function importBackup(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                const text = await file.text();
+                const items = JSON.parse(text);
+                if (!Array.isArray(items)) throw new Error('Ungültiges Format');
+                let count = 0;
+                for (const doc of items) {
+                    if (doc && doc.id && doc.title) {
+                        await dbPut(doc);
+                        count++;
+                    }
+                }
+                await loadDocuments();
+                showToast(`${count} Dokumente importiert.`);
+            } catch (err) {
+                showToast('Import fehlgeschlagen: Ungültige Datei.');
+            }
+            event.target.value = '';
+        }
+
+        /* =========================================================
+           APP INITIALISIERUNG
+           ========================================================= */
+        window.addEventListener('DOMContentLoaded', async () => {
+            renderCategoryFilters();
+            loadSettings();
+            
+            document.getElementById('searchInput').addEventListener('input', renderDocuments);
+            document.getElementById('cameraInput').addEventListener('change', handleImageSelected);
+            document.getElementById('galleryInput').addEventListener('change', handleImageSelected);
+
+            await initDB();
+            await loadDocuments();
+        });
+    </script>
+</body>
+</html>
